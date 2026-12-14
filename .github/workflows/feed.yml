@@ -1,0 +1,73 @@
+name: Check and publish validated bridge data
+on:
+  schedule:
+    - cron: '27 21 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: collector-feed-main
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.repository == 'NullRoute-Lab/Tor-Bridges-Collector' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    outputs:
+      sha: ${{ steps.inspect.outputs.sha }}
+      changed: ${{ steps.inspect.outputs.changed }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/
+            /feed.json
+            /bridges-obfs4
+            /bridges-obfs4-ipv6
+            /bridges-webtunnel
+            /bridges-vanilla
+      - run: python3 -B -m unittest discover -s ci
+      - name: Verify the upstream revision and all four lists
+        id: inspect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B ci/feed.py
+
+  publish:
+    if: needs.check.outputs.changed == 'true'
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/
+            /feed.json
+            /bridges-obfs4
+            /bridges-obfs4-ipv6
+            /bridges-webtunnel
+            /bridges-vanilla
+      - name: Revalidate the approved revision and promote one complete tree
+        env:
+          TARGET: ${{ needs.check.outputs.sha }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$TARGET" =~ ^[a-f0-9]{40}$ ]]
+          python3 -B ci/feed.py --expected "$TARGET" --apply
+          git add -- feed.json bridges-obfs4 bridges-obfs4-ipv6 bridges-webtunnel bridges-vanilla
+          git diff --cached --check
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m "Refresh bridge data from $TARGET"
+          git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/main

@@ -25,3 +25,54 @@ Snowflake bridges are improvement upon Flashproxy. It sends your traffic through
 
 Vanilla bridges are unobfuscated bridges.
 ```
+
+## NullRoute-Lab validated feed
+
+This GitHub fork tracks four plaintext files from
+[scriptzteam/Tor-Bridges-Collector](https://github.com/scriptzteam/Tor-Bridges-Collector).
+The source project supplies no license file. This sync stays within the
+existing fork, adds no license grant for upstream material and leaves the
+fork's older opaque archives untouched.
+
+Consumers should resolve this repository's `main` once per refresh, then fetch
+`feed.json`, `bridges-obfs4`, `bridges-obfs4-ipv6`, `bridges-webtunnel` and
+`bridges-vanilla` at that full commit. Verify all four SHA-256 values and
+counts together before rendering local templates. Public data can be
+unreachable. Never overwrite a user's local additions or publish local scores.
+
+[The daily workflow](../../actions/workflows/feed.yml) runs at 21:27 UTC
+and supports manual dispatch on `main`. It checks a verified commit on the
+source default branch, requires forward history, and reads bounded Git blobs
+directly from one tree. Only the four regular, non-executable paths are
+eligible. Upstream code, archives and workflows are never checked out by
+this job. A separate job rechecks the same revision and pushes one
+fast-forward commit after validation. It needs no follow-up push event.
+
+The workflow summary records the check time, checked revision, counts and
+change flag, including unchanged checks. Query successful checks with
+
+```sh
+gh run list -R NullRoute-Lab/Tor-Bridges-Collector -w feed.yml -b main \
+  --status success --limit 1 --json databaseId,updatedAt,url
+```
+
+The manifest records the last **content change**, the corresponding
+upstream commit, original and accepted hashes, counts and aggregate
+rejections. A reorder or source-only change leaves the published revision
+intact. Git history retains previous complete generations. On failure, keep
+using the last verified revision and inspect the failed run. For a bad
+promotion, revert its data commit through a reviewed PR and suspend the
+workflow until the underlying issue is resolved.
+
+The parser rejects directive injection, filters non-public network addresses
+and requires HTTPS WebTunnel targets. WebTunnel may use an IPv6 documentation
+placeholder. Isolated invalid records and duplicates are omitted. More than
+3% rejected records or over 5% removed records per file (minimum tolerance
+one record), and more than twofold growth, require manual review. Compare
+the source revision and aggregate changes before approving exceptional
+updates. A new upstream workflow or parser needs a separate code review.
+
+Run `python3 -B -m unittest discover -s ci` for offline fixtures and
+`python3 -B ci/feed.py` for a read-only comparison. If GitHub disables
+scheduled workflows on an inactive fork, re-enable the workflow and use
+manual dispatch to check it.

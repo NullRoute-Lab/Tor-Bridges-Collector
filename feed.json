@@ -1,0 +1,39 @@
+{
+  "changed_at": "2026-12-14T04:06:07+00:00",
+  "files": {
+    "bridges-obfs4": {
+      "count": 7753,
+      "rejected": {
+        "certificate": 3,
+        "iat-mode": 2,
+        "non-public": 17
+      },
+      "sha256": "01a0d6c376073af7f8ca505f0bde3e277f995904a49db24d6795a5ace29997a4",
+      "source_sha256": "796b65861592836b38837133bf56edbfbf92a606478677784430bc20e120e458"
+    },
+    "bridges-obfs4-ipv6": {
+      "count": 637,
+      "rejected": {},
+      "sha256": "3c51651626a889bf310289224fcd9f178d27e9bee6798a715d6409a4ab4a9587",
+      "source_sha256": "3c51651626a889bf310289224fcd9f178d27e9bee6798a715d6409a4ab4a9587"
+    },
+    "bridges-vanilla": {
+      "count": 2491,
+      "rejected": {
+        "fields": 1
+      },
+      "sha256": "49c83207f933ad9e01f797b1ad48c85ac8e425d7f6e414ac19b98594131bec23",
+      "source_sha256": "5d6cfd609f76fa2531a740840ca9f22641d0f44859511a437557ce00331e5dcd"
+    },
+    "bridges-webtunnel": {
+      "count": 550,
+      "rejected": {
+        "url": 15
+      },
+      "sha256": "2284b26350c7fe42c5034dccbfd8a07452ac3ed5ba69e5b88a9ac41c5d56e5c9",
+      "source_sha256": "150b8fa00e75264ef8d5ba4f2bac9e79e96653f32f55c98393290e0dc7241cee"
+    }
+  },
+  "schema": 1,
+  "upstream_sha": "a85c3bafda34eb0c148b45a3d74f5baab5750112"
+}
