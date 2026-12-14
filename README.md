@@ -53,9 +53,22 @@ fast-forward commit after validation. It needs no follow-up push event.
 
 The workflow summary records the check time, checked revision, counts and
 change flag, including unchanged checks. The badge links to the latest runs.
-For a lightweight freshness check, read the latest successful run's UTC
-completion timestamp. Allow for the weekly schedule and runner delays.
-If the query returns no successful run, treat freshness as unknown.
+For a freshness check without the GitHub API, resolve both branches with
+one Git request. Fetch the status file at the full `feed-status` commit.
+
+```sh
+git ls-remote https://github.com/NullRoute-Lab/Tor-Bridges-Collector.git refs/heads/main refs/heads/feed-status
+```
+
+The independent [status file](https://github.com/NullRoute-Lab/Tor-Bridges-Collector/blob/feed-status/status.json)
+records `checked_at` in UTC, `revision` matching the verified `main` commit
+and `feed_sha256` for the exact bytes of its `feed.json`. Require all three.
+Allow for the weekly schedule and runner delays. If the revisions disagree,
+keep the previous verified dataset and retry later. The workflow appends
+only to `feed-status` when a check succeeds with no changes.
+
+For diagnostics, the Actions API can also report the latest successful run.
+Its trigger revision may precede a data promotion.
 
 ```sh
 gh api 'repos/NullRoute-Lab/Tor-Bridges-Collector/actions/workflows/feed.yml/runs?branch=main&status=success&per_page=1' \
