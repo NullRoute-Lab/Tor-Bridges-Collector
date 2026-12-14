@@ -41,6 +41,8 @@ jobs:
   publish:
     if: needs.check.outputs.changed == 'true'
     needs: check
+    outputs:
+      revision: ${{ steps.promote.outputs.revision }}
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     permissions:
@@ -58,6 +60,7 @@ jobs:
             /bridges-webtunnel
             /bridges-vanilla
       - name: Revalidate the approved revision and promote one complete tree
+        id: promote
         env:
           TARGET: ${{ needs.check.outputs.sha }}
           GH_TOKEN: ${{ github.token }}
@@ -71,3 +74,28 @@ jobs:
               -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
               commit -m "Refresh bridge data from $TARGET"
           git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/main
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+  status:
+    needs: [check, publish]
+    if: >-
+      !cancelled() && needs.check.result == 'success' &&
+      ((needs.check.outputs.changed == 'false' && needs.publish.result == 'skipped') ||
+       (needs.check.outputs.changed == 'true' && needs.publish.result == 'success' && needs.publish.outputs.revision != ''))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.publish.outputs.revision || github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /ci/publish_status.sh
+            /feed.json
+      - name: Record a successful check on the independent feed-status branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash ci/publish_status.sh
