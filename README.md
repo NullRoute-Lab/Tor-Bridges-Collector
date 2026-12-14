@@ -28,6 +28,8 @@ Vanilla bridges are unobfuscated bridges.
 
 ## NullRoute-Lab validated feed
 
+[![Latest feed check](https://github.com/NullRoute-Lab/Tor-Bridges-Collector/actions/workflows/feed.yml/badge.svg?branch=main)](https://github.com/NullRoute-Lab/Tor-Bridges-Collector/actions/workflows/feed.yml)
+
 This GitHub fork tracks four plaintext files from
 [scriptzteam/Tor-Bridges-Collector](https://github.com/scriptzteam/Tor-Bridges-Collector).
 The source project supplies no license file. This sync stays within the
@@ -40,8 +42,9 @@ Consumers should resolve this repository's `main` once per refresh, then fetch
 counts together before rendering local templates. Public data can be
 unreachable. Never overwrite a user's local additions or publish local scores.
 
-[The daily workflow](../../actions/workflows/feed.yml) runs at 21:27 UTC
-and supports manual dispatch on `main`. It checks a verified commit on the
+[The weekly workflow](https://github.com/NullRoute-Lab/Tor-Bridges-Collector/actions/workflows/feed.yml)
+runs on Sundays at 21:27 UTC and supports manual dispatch on `main`.
+It checks a verified commit on the
 source default branch, requires forward history, and reads bounded Git blobs
 directly from one tree. Only the four regular, non-executable paths are
 eligible. Upstream code, archives and workflows are never checked out by
@@ -49,11 +52,14 @@ this job. A separate job rechecks the same revision and pushes one
 fast-forward commit after validation. It needs no follow-up push event.
 
 The workflow summary records the check time, checked revision, counts and
-change flag, including unchanged checks. Query successful checks with
+change flag, including unchanged checks. The badge links to the latest runs.
+For a lightweight freshness check, read the latest successful run's UTC
+completion timestamp. Allow for the weekly schedule and runner delays.
+If the query returns no successful run, treat freshness as unknown.
 
 ```sh
-gh run list -R NullRoute-Lab/Tor-Bridges-Collector -w feed.yml -b main \
-  --status success --limit 1 --json databaseId,updatedAt,url
+gh api 'repos/NullRoute-Lab/Tor-Bridges-Collector/actions/workflows/feed.yml/runs?branch=main&status=success&per_page=1' \
+  --jq '.workflow_runs[0] | {checked_at: .updated_at, revision: .head_sha, run: .html_url}'
 ```
 
 The manifest records the last **content change**, the corresponding
